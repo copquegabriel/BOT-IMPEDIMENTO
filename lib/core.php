@@ -30,6 +30,7 @@ function db(): PDO {
     CREATE INDEX IF NOT EXISTS fx_ts ON fixtures(ts);");
     $cols = array_column($p->query('PRAGMA table_info(users)')->fetchAll(), 'name');
     if (!in_array('recovery', $cols, true)) $p->exec('ALTER TABLE users ADD COLUMN recovery TEXT');
+    if (!in_array('email', $cols, true)) $p->exec('ALTER TABLE users ADD COLUMN email TEXT');
     return $p;
 }
 
@@ -71,6 +72,12 @@ function check_recovery(array $row, string $code): bool {
     $fmt = implode('-', str_split($n, 4));
     return password_verify($fmt, $row['recovery']);
 }
+
+function google_redirect(): string {
+    $https = (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off') || ($_SERVER['HTTP_X_FORWARDED_PROTO'] ?? '') === 'https';
+    return ($https ? 'https' : 'http') . '://' . ($_SERVER['HTTP_HOST'] ?? 'localhost') . '/google_callback.php';
+}
+function google_enabled(): bool { return setting('google_id') !== '' && setting('google_secret') !== ''; }
 
 // ---------- estatísticas ----------
 function season_for(int $leagueId): int {
