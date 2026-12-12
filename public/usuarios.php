@@ -1,0 +1,49 @@
+<?php
+require_once __DIR__ . '/../lib/layout.php';
+$me = require_login(true);
+$msg = '';
+if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+    $a = $_POST['a'] ?? ''; $id = (int)($_POST['id'] ?? 0);
+    $un = trim($_POST['username'] ?? ''); $pw = $_POST['password'] ?? ''; $role = ($_POST['role'] ?? '') === 'admin' ? 'admin' : 'user';
+    try {
+        if ($a === 'create') {
+            if ($un === '' || strlen($pw) < 4) throw new Exception('Usuário e senha (mín. 4) são obrigatórios.');
+            db()->prepare('INSERT INTO users(username,password,role,created_at) VALUES(?,?,?,?)')->execute([$un, password_hash($pw, PASSWORD_DEFAULT), $role, date('c')]);
+            $msg = 'Usuário criado.';
+        } elseif ($a === 'update') {
+            if ($un === '') throw new Exception('Usuário obrigatório.');
+            db()->prepare('UPDATE users SET username=?, role=? WHERE id=?')->execute([$un, $role, $id]);
+            if ($pw !== '') db()->prepare('UPDATE users SET password=? WHERE id=?')->execute([password_hash($pw, PASSWORD_DEFAULT), $id]);
+            $msg = 'Usuário atualizado.';
+        } elseif ($a === 'delete') {
+            if ($id === (int)$me['id']) throw new Exception('Você não pode excluir a si mesmo.');
+            db()->prepare('DELETE FROM users WHERE id=?')->execute([$id]);
+            $msg = 'Usuário excluído.';
+        }
+    } catch (PDOException $e) { $msg = 'Erro: usuário já existe.'; }
+    catch (Exception $e) { $msg = 'Erro: ' . $e->getMessage(); }
+}
+$edit = null;
+if (isset($_GET['edit'])) { $s = db()->prepare('SELECT * FROM users WHERE id=?'); $s->execute([(int)$_GET['edit']]); $edit = $s->fetch() ?: null; }
+$users = db()->query('SELECT * FROM users ORDER BY id')->fetchAll();
+page_head('Usuários');
+?>
+<h1>Usuários</h1>
+<?php if ($msg): ?><div class="alert info"><?= h($msg) ?></div><?php endif; ?>
+<form method="post" class="card grid">
+  <input type="hidden" name="a" value="<?= $edit ? 'update' : 'create' ?>">
+  <input type="hidden" name="id" value="<?= $edit['id'] ?? 0 ?>">
+  <label>Usuário<input name="username" value="<?= h($edit['username'] ?? '') ?>" required></label>
+  <label>Senha <?= $edit ? '<small>(vazio = manter)</small>' : '' ?><input name="password" type="password" <?= $edit ? '' : 'required' ?>></label>
+  <label>Perfil<select name="role"><option value="user">Usuário</option><option value="admin" <?= ($edit['role'] ?? '') === 'admin' ? 'selected' : '' ?>>Administrador</option></select></label>
+  <div><button class="btn"><?= $edit ? 'Salvar' : 'Adicionar' ?></button> <?php if ($edit): ?><a class="btn ghost" href="/usuarios.php">Cancelar</a><?php endif; ?></div>
+</form>
+<div class="card tbl"><table>
+  <tr><th>ID</th><th>Usuário</th><th>Perfil</th><th>Criado</th><th></th></tr>
+  <?php foreach ($users as $r): ?>
+  <tr><td><?= $r['id'] ?></td><td><?= h($r['username']) ?></td><td><?= $r['role'] === 'admin' ? 'Admin' : 'Usuário' ?></td><td><?= h(substr($r['created_at'], 0, 10)) ?></td>
+    <td class="act"><a href="?edit=<?= $r['id'] ?>">Editar</a>
+      <?php if ($r['id'] != $me['id']): ?><form method="post" onsubmit="return confirm('Excluir este usuário?')"><input type="hidden" name="a" value="delete"><input type="hidden" name="id" value="<?= $r['id'] ?>"><button class="link">Excluir</button></form><?php endif; ?></td></tr>
+  <?php endforeach; ?>
+</table></div>
+<?php page_foot();

@@ -1,0 +1,13 @@
+{
+  "name": "Radar de Impedimentos",
+  "short_name": "Impedimentos",
+  "description": "Times que mais provocam impedimentos nas principais ligas.",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#ffffff",
+  "theme_color": "#0b5ed7",
+  "icons": [
+    { "src": "/assets/icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any maskable" }
+  ]
+}
