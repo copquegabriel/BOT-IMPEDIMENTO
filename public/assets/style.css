@@ -14,10 +14,10 @@ main{flex:1;padding-top:24px;padding-bottom:40px}
 
 /* topo */
 .top{border-bottom:1px solid var(--line);background:#fff;position:sticky;top:0;z-index:5}
-.bar{display:flex;align-items:center;justify-content:space-between;height:56px;gap:16px}
-.brand{display:flex;align-items:center;gap:9px;color:var(--ink);font-weight:600;letter-spacing:-.01em}
-.brand:hover{text-decoration:none}.brand img{width:22px;height:22px;border-radius:5px}
-nav{display:flex;align-items:stretch;height:56px;gap:20px}
+.bar{display:flex;align-items:center;justify-content:space-between;height:68px;gap:16px}
+.brand{display:flex;align-items:center;gap:12px;color:var(--ink);font-weight:700;font-size:1.3rem;letter-spacing:-.02em}
+.brand:hover{text-decoration:none}.brand img{width:38px;height:38px;border-radius:9px}
+nav{display:flex;align-items:stretch;height:68px;gap:20px}
 nav a{display:flex;align-items:center;color:var(--mute);font-size:.9rem;border-bottom:2px solid transparent;margin-bottom:-1px}
 nav a:hover{color:var(--ink);text-decoration:none}
 nav a.on{color:var(--ink);border-color:var(--blue)}
@@ -97,7 +97,7 @@ label small{font-weight:400;color:var(--mute)}
 /* login */
 .auth{display:grid;grid-template-columns:minmax(300px,5fr) 6fr;min-height:100vh}
 .auth-side{background:var(--blue);color:#fff;padding:40px 44px;display:flex;flex-direction:column;justify-content:space-between}
-.auth-side .brand{color:#fff}
+.auth-side .brand{color:#fff;font-size:1.5rem}.auth-side .brand img{width:46px;height:46px}
 .auth-side h2{font-size:1.6rem;line-height:1.25;font-weight:600;letter-spacing:-.015em;margin:0 0 14px;max-width:360px}
 .auth-side p{margin:0 0 6px;color:#cfe0fb;font-size:.92rem;max-width:380px}
 .auth-side small{color:#a9c6f5}
@@ -114,7 +114,7 @@ label small{font-weight:400;color:var(--mute)}
 
 @media(max-width:720px){
   .auth{grid-template-columns:1fr}.auth-side{padding:22px 20px;gap:18px}.auth-side h2{font-size:1.2rem}.auth-main{align-items:flex-start;padding-top:28px}
-  nav{gap:14px}nav .who{display:none}
+  nav{gap:14px}nav .who{display:none}.brand{font-size:1.05rem;gap:9px}.brand img{width:30px;height:30px}.bar,nav{height:60px}.auth-side .brand{font-size:1.2rem}.auth-side .brand img{width:36px;height:36px}
   .row{grid-template-columns:44px 1fr 56px;padding:10px 12px}
   .cookie{flex-direction:column;align-items:stretch;gap:10px}
 }

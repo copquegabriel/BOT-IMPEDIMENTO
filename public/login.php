@@ -34,7 +34,7 @@ page_head($first ? 'Primeiro acesso' : 'Entrar', false, true);
       <p>Média de impedimentos provocados por time nos últimos jogos, com a agenda de hoje e de amanhã.</p>
       <p>Premier League, La Liga, Serie A, Bundesliga, Ligue 1, Brasileirão e MLS.</p>
     </div>
-    <small>Copque Solutions IA</small>
+    <small>Copque Solutions</small>
   </aside>
   <section class="auth-main">
     <div class="auth-box">
