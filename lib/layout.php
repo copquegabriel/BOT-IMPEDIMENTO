@@ -41,6 +41,31 @@ function page_head(string $title, bool $nav = true, bool $bare = false): void {
 <?php if (!$bare): ?><main class="wrap"><?php endif; ?>
 <?php }
 
+function auth_start(string $title, string $h1, string $sub): void {
+    page_head($title, false, true); ?>
+<div class="auth">
+  <aside class="auth-side">
+    <a class="brand" href="/"><img src="/assets/icon.svg" alt="">Radar de Impedimentos</a>
+    <div>
+      <h2>Quais times fazem o adversário cair no impedimento.</h2>
+      <p>Média de impedimentos provocados por time nos últimos jogos, com a agenda de hoje e de amanhã.</p>
+      <p>Premier League, La Liga, Serie A, Bundesliga, Ligue 1, Brasileirão e MLS.</p>
+    </div>
+    <small>Copque Solutions IA</small>
+  </aside>
+  <section class="auth-main">
+    <div class="auth-box">
+      <h1><?= h($h1) ?></h1>
+      <p><?= h($sub) ?></p>
+<?php }
+
+function auth_end(): void { ?>
+      <p class="small" style="margin-top:18px"><a href="/privacidade.php">Privacidade, termos e cookies</a></p>
+    </div>
+  </section>
+</div>
+<?php page_foot(false); }
+
 function page_foot(bool $footer = true): void { ?>
 <?php if (empty($GLOBALS['bare'])): ?></main><?php endif; ?>
 <?php if ($footer): ?>

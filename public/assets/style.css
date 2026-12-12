@@ -81,6 +81,7 @@ td.r,th.r{text-align:right;font-variant-numeric:tabular-nums}
 .bar-c{display:flex;align-items:center;gap:10px;min-width:150px}
 .bar-c i{display:block;height:6px;background:var(--blue);border-radius:3px;opacity:.85}
 .act{display:flex;gap:14px;align-items:center}.act form{margin:0}
+button.linkb{background:none;border:0;color:var(--blue);cursor:pointer;font:inherit;padding:0}
 button.link{background:none;border:0;color:var(--bad);cursor:pointer;font:inherit;padding:0}
 
 /* formulários e avisos */
@@ -93,6 +94,9 @@ label small{font-weight:400;color:var(--mute)}
 .log{background:#0f1b2d;color:#d6e2f5;padding:12px;border-radius:6px;white-space:pre-wrap;font:12px/1.5 ui-monospace,Consolas,monospace;margin:0 0 14px}
 .log[hidden]{display:none}
 .prose{max-width:680px}.prose h2{font-size:1rem;margin:22px 0 6px}.prose p,.prose li{color:#34414f}
+
+.lrow{display:flex;justify-content:space-between;align-items:baseline}.lrow a{font-weight:400;font-size:.82rem}
+.code{font:600 1.2rem ui-monospace,Consolas,monospace;letter-spacing:.1em;margin-top:8px;padding:10px 12px;background:#fff;border:1px solid #bcd3f8;border-radius:6px;user-select:all}
 
 /* login */
 .auth{display:grid;grid-template-columns:minmax(300px,5fr) 6fr;min-height:100vh}

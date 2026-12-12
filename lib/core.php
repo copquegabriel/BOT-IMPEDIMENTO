@@ -28,6 +28,8 @@ function db(): PDO {
         home_goals INTEGER, away_goals INTEGER, home_off INTEGER, away_off INTEGER, stats_done INTEGER DEFAULT 0);
     CREATE INDEX IF NOT EXISTS fx_day ON fixtures(day);
     CREATE INDEX IF NOT EXISTS fx_ts ON fixtures(ts);");
+    $cols = array_column($p->query('PRAGMA table_info(users)')->fetchAll(), 'name');
+    if (!in_array('recovery', $cols, true)) $p->exec('ALTER TABLE users ADD COLUMN recovery TEXT');
     return $p;
 }
 
@@ -55,6 +57,20 @@ function require_login(bool $admin = false): array {
     return $u;
 }
 function h($s): string { return htmlspecialchars((string)$s, ENT_QUOTES, 'UTF-8'); }
+
+/** Gera um novo código de recuperação (mostrado uma única vez; guardamos só o hash). */
+function new_recovery(int $uid): string {
+    $code = strtoupper(implode('-', str_split(bin2hex(random_bytes(6)), 4)));
+    db()->prepare('UPDATE users SET recovery=? WHERE id=?')->execute([password_hash($code, PASSWORD_DEFAULT), $uid]);
+    return $code;
+}
+function norm_code(string $c): string { return strtoupper(preg_replace('/[^A-Za-z0-9]/', '', $c)); }
+function check_recovery(array $row, string $code): bool {
+    if (empty($row['recovery'])) return false;
+    $n = norm_code($code);
+    $fmt = implode('-', str_split($n, 4));
+    return password_verify($fmt, $row['recovery']);
+}
 
 // ---------- estatísticas ----------
 function season_for(int $leagueId): int {

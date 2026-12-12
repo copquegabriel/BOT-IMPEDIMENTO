@@ -9,7 +9,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         if ($un === '' || strlen($pw) < 4) $err = 'Informe usuário e senha (mínimo de 4 caracteres).';
         else {
             db()->prepare("INSERT INTO users(username,password,role,created_at) VALUES(?,?,'admin',?)")->execute([$un, password_hash($pw, PASSWORD_DEFAULT), date('c')]);
-            $first = false;
+            $first = false; $newId = (int)db()->lastInsertId();
         }
     }
     if (!$err) {
@@ -18,36 +18,20 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         if ($row && password_verify($pw, $row['password'])) {
             session_regenerate_id(true);
             $_SESSION['u'] = ['id' => $row['id'], 'username' => $row['username'], 'role' => $row['role']];
+            if (!empty($newId)) { $_SESSION['code'] = new_recovery($newId); header('Location: /codigo.php'); exit; }
             header('Location: /'); exit;
         }
         $err = 'Usuário ou senha incorretos.';
     }
 }
 if (user()) { header('Location: /'); exit; }
-page_head($first ? 'Primeiro acesso' : 'Entrar', false, true);
+auth_start($first ? 'Primeiro acesso' : 'Entrar', $first ? 'Criar acesso' : 'Entrar', $first ? 'Primeiro acesso. Este usuário será o administrador.' : 'Use seu usuário e senha.');
 ?>
-<div class="auth">
-  <aside class="auth-side">
-    <a class="brand" href="/"><img src="/assets/icon.svg" alt="">Radar de Impedimentos</a>
-    <div>
-      <h2>Quais times fazem o adversário cair no impedimento.</h2>
-      <p>Média de impedimentos provocados por time nos últimos jogos, com a agenda de hoje e de amanhã.</p>
-      <p>Premier League, La Liga, Serie A, Bundesliga, Ligue 1, Brasileirão e MLS.</p>
-    </div>
-    <small>Copque Solutions</small>
-  </aside>
-  <section class="auth-main">
-    <div class="auth-box">
-      <h1><?= $first ? 'Criar acesso' : 'Entrar' ?></h1>
-      <p><?= $first ? 'Primeiro acesso. Este usuário será o administrador.' : 'Use seu usuário e senha.' ?></p>
       <?php if ($err): ?><div class="msg err"><?= h($err) ?></div><?php endif; ?>
+      <?php if (!empty($_GET['ok'])): ?><div class="msg">Senha redefinida. Entre com a nova senha.</div><?php endif; ?>
       <form method="post" class="form">
         <label>Usuário<input name="username" autocomplete="username" required autofocus></label>
-        <label>Senha<input name="password" type="password" autocomplete="<?= $first ? 'new-password' : 'current-password' ?>" required></label>
+        <label><span class="lrow">Senha<?php if (!$first): ?><a href="/esqueci.php">Esqueci minha senha</a><?php endif; ?></span><input name="password" type="password" autocomplete="<?= $first ? 'new-password' : 'current-password' ?>" required></label>
         <button class="btn block"><?= $first ? 'Criar e entrar' : 'Entrar' ?></button>
       </form>
-      <p class="small" style="margin-top:18px"><a href="/privacidade.php">Privacidade, termos e cookies</a></p>
-    </div>
-  </section>
-</div>
-<?php page_foot(false);
+<?php auth_end();
