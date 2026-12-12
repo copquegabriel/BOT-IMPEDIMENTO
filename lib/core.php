@@ -111,7 +111,7 @@ function alerts(): array {
                     $when = ($d === date('Y-m-d') ? 'Hoje' : 'Amanhã') . ' ' . date('H:i', $f['ts']);
                     $out[] = [
                         'key' => $f['id'] . '-' . $side,
-                        'title' => "⚠️ {$f[$side]} provoca {$tm['avg']} imped./jogo",
+                        'title' => "{$f[$side]} provoca {$tm['avg']} impedimentos por jogo",
                         'body' => "$when · {$f['home']} x {$f['away']} · " . LEAGUES[$f['league_id']][0],
                     ];
                 }

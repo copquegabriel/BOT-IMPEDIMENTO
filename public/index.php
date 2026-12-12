@@ -1,74 +1,95 @@
 <?php
 require_once __DIR__ . '/../lib/layout.php';
 $u = require_login();
-$tab = $_GET['tab'] ?? 'hoje';
+$tab = in_array($_GET['tab'] ?? '', ['amanha', 'ranking'], true) ? $_GET['tab'] : 'hoje';
 $lg = (int)($_GET['liga'] ?? 0) ?: null;
 $thr = (float)setting('threshold', 3.0);
 $demo = trim((string)setting('api_key')) === '';
 $empty = (int)db()->query('SELECT COUNT(*) FROM fixtures')->fetchColumn() === 0;
+$last = (int)setting('last_sync', 0);
+$admin = $u['role'] === 'admin';
+$q = $lg ? "&liga=$lg" : '';
 
-function team_cell(string $name, ?string $logo, ?array $st, float $thr): string {
-    $hot = $st && $st['avg'] >= $thr;
-    $img = $logo ? '<img src="' . h($logo) . '" alt="" loading="lazy">' : '<span class="dot"></span>';
-    $info = $st ? '<b class="' . ($hot ? 'hot' : '') . '">' . number_format($st['avg'], 1) . '</b> <small>provoca/jogo · ' . $st['games'] . ' jogos</small>'
-                : '<small class="muted">sem dados ainda</small>';
-    return "<div class='team'>$img<div><div class='nm'>" . h($name) . "</div><div>$info</div></div></div>";
+function fmt(float $v): string { return number_format($v, 1, ',', ''); }
+function side(string $name, ?string $logo, ?array $st, float $thr): string {
+    $img = $logo ? '<img src="' . h($logo) . '" alt="" loading="lazy">' : '<span class="nologo"></span>';
+    $v = $st ? '<span class="v' . ($st['avg'] >= $thr ? ' hot' : '') . '" title="Média nos últimos ' . $st['games'] . ' jogos">' . fmt($st['avg']) . '</span>' : '<span class="v">–</span>';
+    return '<div class="r">' . $img . '<span class="n">' . h($name) . '</span>' . $v . '</div>';
+}
+
+// dados do dia
+$day = $tab === 'amanha' ? date('Y-m-d', strtotime('+1 day')) : date('Y-m-d');
+$groups = []; $hits = 0; $total = 0;
+if ($tab !== 'ranking' && !$empty) {
+    foreach (matches_for($day, $lg) as $m) {
+        $m['hit'] = $m['proj'] !== null && ($m['h']['avg'] >= $thr || $m['a']['avg'] >= $thr);
+        $groups[$m['league_id']][] = $m; $total++; $hits += $m['hit'];
+    }
 }
 
 page_head('Jogos');
 ?>
+<div class="ph">
+  <h1>Jogos</h1>
+  <p><?= $last ? 'Dados atualizados em ' . date('d/m \à\s H:i', $last) : 'Sem dados carregados' ?><?= $demo && !$empty ? ' · <b>dados de demonstração</b>' : '' ?></p>
+</div>
+
 <div class="tabs">
-  <a class="<?= $tab === 'hoje' ? 'on' : '' ?>" href="?tab=hoje<?= $lg ? "&liga=$lg" : '' ?>">Hoje <small><?= date('d/m') ?></small></a>
-  <a class="<?= $tab === 'amanha' ? 'on' : '' ?>" href="?tab=amanha<?= $lg ? "&liga=$lg" : '' ?>">Amanhã <small><?= date('d/m', strtotime('+1 day')) ?></small></a>
+  <a class="<?= $tab === 'hoje' ? 'on' : '' ?>" href="?tab=hoje<?= $q ?>">Hoje<span><?= date('d/m') ?></span></a>
+  <a class="<?= $tab === 'amanha' ? 'on' : '' ?>" href="?tab=amanha<?= $q ?>">Amanhã<span><?= date('d/m', strtotime('+1 day')) ?></span></a>
   <a class="<?= $tab === 'ranking' ? 'on' : '' ?>" href="?tab=ranking">Ranking</a>
 </div>
 
 <div class="tools">
   <?php if ($tab !== 'ranking'): ?>
   <form method="get"><input type="hidden" name="tab" value="<?= h($tab) ?>">
-    <select name="liga" onchange="this.form.submit()">
+    <select name="liga" onchange="this.form.submit()" aria-label="Liga">
       <option value="">Todas as ligas</option>
-      <?php foreach (LEAGUES as $id => $L): ?><option value="<?= $id ?>" <?= $lg === $id ? 'selected' : '' ?>><?= h($L[0]) ?> (<?= h($L[1]) ?>)</option><?php endforeach; ?>
+      <?php foreach (LEAGUES as $id => $L): ?><option value="<?= $id ?>" <?= $lg === $id ? 'selected' : '' ?>><?= h($L[0]) ?></option><?php endforeach; ?>
     </select>
   </form>
   <?php endif; ?>
-  <button id="notif" class="btn ghost" type="button">🔔 Ativar alertas</button>
-  <button id="install" class="btn ghost" type="button" hidden>📲 Instalar app</button>
-  <?php if ($u['role'] === 'admin'): ?><button id="sync" class="btn" type="button">↻ Atualizar dados</button><?php endif; ?>
+  <span class="sp"></span>
+  <button id="notif" class="btn sec" type="button"><?= icon('bell') ?><span class="lbl">Ativar alertas</span></button>
+  <button id="install" class="btn sec" type="button" hidden><?= icon('install') ?><span class="lbl">Instalar app</span></button>
+  <?php if ($admin): ?><button id="sync" class="btn" type="button"><?= icon('refresh') ?><span class="lbl">Atualizar dados</span></button><?php endif; ?>
 </div>
 <pre id="synclog" class="log" hidden></pre>
 
-<?php if ($demo && !$empty): ?><div class="alert info">Modo DEMONSTRAÇÃO: dados fictícios. Cadastre sua chave da API em <a href="/settings.php">Config</a> para dados reais.</div><?php endif; ?>
 <?php if ($empty): ?>
-  <div class="card center"><p>Ainda não há dados.</p><?php if ($u['role'] === 'admin'): ?><p class="muted">Clique em <b>↻ Atualizar dados</b> (sem chave de API ele gera dados de demonstração).</p><?php endif; ?></div>
+  <p class="empty">Ainda não há dados. <?= $admin ? 'Use “Atualizar dados” para carregar (sem chave da API, o sistema carrega dados de demonstração).' : 'Peça ao administrador para atualizar.' ?></p>
+
 <?php elseif ($tab === 'ranking'):
-    $t = team_table(); uasort($t, fn($a, $b) => $b['avg'] <=> $a['avg']);
-    $t = array_filter($t, fn($x) => $x['games'] >= 3); ?>
-  <p class="muted">Times que mais provocam impedimentos no adversário (média dos últimos <?= (int)setting('last_games', 8) ?> jogos).</p>
-  <div class="card tbl"><table>
-    <tr><th>#</th><th>Time</th><th>Liga</th><th>Provoca</th><th>Comete</th><th>Jogos</th></tr>
-    <?php $i = 0; foreach (array_slice($t, 0, 40) as $x): $i++; ?>
-      <tr><td><?= $i ?></td><td><?= h($x['name']) ?></td><td><?= h(LEAGUES[$x['league']][0] ?? '') ?></td>
-      <td><b class="<?= $x['avg'] >= $thr ? 'hot' : '' ?>"><?= number_format($x['avg'], 2) ?></b></td><td><?= number_format($x['own_avg'], 2) ?></td><td><?= $x['games'] ?></td></tr>
+    $t = array_filter(team_table(), fn($x) => $x['games'] >= 3);
+    uasort($t, fn($a, $b) => $b['avg'] <=> $a['avg']);
+    $t = array_slice($t, 0, 40); $max = max(array_column($t, 'avg') ?: [1]); ?>
+  <p class="muted small" style="margin:0">Média de impedimentos provocados no adversário, últimos <?= (int)setting('last_games', 8) ?> jogos de cada time.</p>
+  <div class="tbl"><table>
+    <tr><th>#</th><th>Time</th><th>Liga</th><th>Provoca</th><th class="r">Comete</th><th class="r">Jogos</th></tr>
+    <?php $i = 0; foreach ($t as $x): $i++; ?>
+      <tr><td class="muted num"><?= $i ?></td><td><?= h($x['name']) ?></td><td class="muted"><?= h(LEAGUES[$x['league']][0] ?? '') ?></td>
+        <td><div class="bar-c"><span class="num" style="min-width:32px;font-weight:600"><?= fmt($x['avg']) ?></span><i style="width:<?= round($x['avg'] / $max * 90) ?>px"></i></div></td>
+        <td class="r"><?= fmt($x['own_avg']) ?></td><td class="r"><?= $x['games'] ?></td></tr>
     <?php endforeach; ?>
   </table></div>
-<?php else:
-    $day = $tab === 'amanha' ? date('Y-m-d', strtotime('+1 day')) : date('Y-m-d');
-    $ms = matches_for($day, $lg);
-    if (!$ms): ?><div class="card center"><p>Nenhum jogo das ligas principais neste dia.</p></div>
-    <?php endif;
-    $cur = null;
-    foreach ($ms as $m):
-        if ($cur !== $m['league_id']) { $cur = $m['league_id']; echo '<h2>' . h(LEAGUES[$cur][0]) . ' <small>' . h(LEAGUES[$cur][1]) . '</small></h2>'; }
-        $hot = $m['proj'] !== null && ($m['h']['avg'] >= $thr || $m['a']['avg'] >= $thr); ?>
-    <div class="card match <?= $hot ? 'alerted' : '' ?>">
-      <div class="time"><?= date('H:i', $m['ts']) ?><?php if (!in_array($m['status'], ['NS', 'TBD'])): ?><small><?= h($m['status']) ?></small><?php endif; ?></div>
-      <div class="teams">
-        <?= team_cell($m['home'], $m['home_logo'], $m['h'], $thr) ?>
-        <?= team_cell($m['away'], $m['away_logo'], $m['a'], $thr) ?>
-      </div>
-      <div class="proj"><?= $m['proj'] !== null ? '<b>' . number_format($m['proj'], 1) . '</b><small>impedimentos<br>projetados</small>' : '<small>—</small>' ?></div>
+
+<?php elseif (!$groups): ?>
+  <p class="empty">Nenhum jogo das ligas acompanhadas neste dia.</p>
+
+<?php else: ?>
+  <p class="muted small" style="margin:0"><?= $total ?> jogo<?= $total > 1 ? 's' : '' ?><?= $hits ? ' · ' . $hits . ' com time acima de ' . fmt($thr) . ' por jogo' : '' ?></p>
+  <?php foreach ($groups as $lid => $ms): ?>
+  <section class="lg">
+    <div class="lg-h"><span><b><?= h(LEAGUES[$lid][0]) ?></b><?= h(LEAGUES[$lid][1]) ?></span><span>provoca / jogo</span></div>
+    <?php foreach ($ms as $m): ?>
+    <div class="row<?= $m['hit'] ? ' hit' : '' ?>">
+      <div class="t"><?= date('H:i', $m['ts']) ?><?php if (!in_array($m['status'], ['NS', 'TBD'], true)): ?><i><?= h($m['status']) ?></i><?php endif; ?></div>
+      <div class="tm"><?= side($m['home'], $m['home_logo'], $m['h'], $thr) ?><?= side($m['away'], $m['away_logo'], $m['a'], $thr) ?></div>
+      <div class="p"><?php if ($m['proj'] !== null): ?><b><?= fmt($m['proj']) ?></b><span>projeção</span><?php else: ?><span>sem dados</span><?php endif; ?></div>
     </div>
-<?php endforeach; endif; ?>
-<p class="muted small">Destaque azul = time provoca ≥ <?= $thr ?> impedimentos/jogo (ajustável em Config). Dados: API-Football.</p>
+    <?php endforeach; ?>
+  </section>
+  <?php endforeach; ?>
+  <p class="note">Número em azul: time que provoca <?= fmt($thr) ?> ou mais impedimentos por jogo. A projeção soma as duas médias. Fonte: API-Football.</p>
+<?php endif; ?>
 <?php page_foot();

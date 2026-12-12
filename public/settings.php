@@ -11,9 +11,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 }
 page_head('Config');
 ?>
-<h1>Configurações</h1>
-<?php if ($msg): ?><div class="alert info"><?= h($msg) ?></div><?php endif; ?>
-<form method="post" class="card grid">
+<div class="ph"><h1>Configurações</h1></div>
+<?php if ($msg): ?><div class="msg"><?= h($msg) ?></div><?php endif; ?>
+<form method="post" class="form">
   <label>Chave API-Football <small>(<a href="https://dashboard.api-football.com/register" target="_blank" rel="noopener">obter</a>) — vazio = modo demonstração</small>
     <input name="api_key" value="<?= h(setting('api_key')) ?>" placeholder="x-apisports-key"></label>
   <label>Alerta quando o time provoca ≥ (impedimentos/jogo)<input name="threshold" value="<?= h(setting('threshold', 3.0)) ?>"></label>

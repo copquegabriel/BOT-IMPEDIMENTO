@@ -28,17 +28,17 @@ if (isset($_GET['edit'])) { $s = db()->prepare('SELECT * FROM users WHERE id=?')
 $users = db()->query('SELECT * FROM users ORDER BY id')->fetchAll();
 page_head('Usuários');
 ?>
-<h1>Usuários</h1>
-<?php if ($msg): ?><div class="alert info"><?= h($msg) ?></div><?php endif; ?>
-<form method="post" class="card grid">
+<div class="ph"><h1>Usuários</h1></div>
+<?php if ($msg): ?><div class="msg"><?= h($msg) ?></div><?php endif; ?>
+<form method="post" class="form wide">
   <input type="hidden" name="a" value="<?= $edit ? 'update' : 'create' ?>">
   <input type="hidden" name="id" value="<?= $edit['id'] ?? 0 ?>">
   <label>Usuário<input name="username" value="<?= h($edit['username'] ?? '') ?>" required></label>
   <label>Senha <?= $edit ? '<small>(vazio = manter)</small>' : '' ?><input name="password" type="password" <?= $edit ? '' : 'required' ?>></label>
   <label>Perfil<select name="role"><option value="user">Usuário</option><option value="admin" <?= ($edit['role'] ?? '') === 'admin' ? 'selected' : '' ?>>Administrador</option></select></label>
-  <div><button class="btn"><?= $edit ? 'Salvar' : 'Adicionar' ?></button> <?php if ($edit): ?><a class="btn ghost" href="/usuarios.php">Cancelar</a><?php endif; ?></div>
+  <div><button class="btn"><?= $edit ? 'Salvar' : 'Adicionar' ?></button> <?php if ($edit): ?><a class="btn sec" href="/usuarios.php">Cancelar</a><?php endif; ?></div>
 </form>
-<div class="card tbl"><table>
+<div class="tbl"><table>
   <tr><th>ID</th><th>Usuário</th><th>Perfil</th><th>Criado</th><th></th></tr>
   <?php foreach ($users as $r): ?>
   <tr><td><?= $r['id'] ?></td><td><?= h($r['username']) ?></td><td><?= $r['role'] === 'admin' ? 'Admin' : 'Usuário' ?></td><td><?= h(substr($r['created_at'], 0, 10)) ?></td>

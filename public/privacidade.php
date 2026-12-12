@@ -2,8 +2,8 @@
 require_once __DIR__ . '/../lib/layout.php';
 page_head('Privacidade e Termos', (bool)user());
 ?>
-<h1>Privacidade, Termos de Uso e Cookies</h1>
-<div class="card prose">
+<div class="ph"><h1>Privacidade, termos de uso e cookies</h1></div>
+<div class="prose">
   <h2>1. Quem somos</h2>
   <p>O <strong>Radar de Impedimentos</strong> é um serviço da <strong>Copque Solutions IA</strong> que exibe estatísticas de impedimentos de times das principais ligas da Europa, Brasil e Estados Unidos.</p>
   <h2>2. Dados que coletamos</h2>
@@ -21,5 +21,5 @@ page_head('Privacidade e Termos', (bool)user());
   <h2>6. Seus direitos (LGPD)</h2>
   <p>Você pode solicitar acesso, correção ou exclusão dos seus dados ao administrador do serviço.</p>
 </div>
-<p><a href="/">← Voltar</a></p>
+<p><a href="/">Voltar</a></p>
 <?php page_foot();

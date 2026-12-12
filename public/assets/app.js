@@ -42,7 +42,7 @@
   if (nb) {
     const paint = () => {
       if (!('Notification' in window)) { nb.hidden = true; return; }
-      nb.textContent = Notification.permission === 'granted' ? '🔔 Alertas ativos' : '🔔 Ativar alertas';
+      nb.querySelector('.lbl').textContent = Notification.permission === 'granted' ? 'Alertas ativos' : 'Ativar alertas';
     };
     paint();
     nb.onclick = async () => {
@@ -56,13 +56,13 @@
   // Atualizar dados (admin)
   const sb = $('sync');
   if (sb) sb.onclick = async () => {
-    sb.disabled = true; sb.textContent = 'Atualizando…';
+    const lb = sb.querySelector('.lbl'); sb.disabled = true; lb.textContent = 'Atualizando…';
     const log = $('synclog'); log.hidden = false; log.textContent = 'Buscando dados, pode levar um minuto…';
     try {
       const r = await fetch('/api.php?a=sync', { method: 'POST', credentials: 'same-origin' });
       const j = await r.json();
-      log.textContent = (j.mode === 'demo' ? '[DEMO] ' : '') + j.log.join('\n');
+      log.textContent = (j.mode === 'demo' ? '[demonstração] ' : '') + j.log.join('\n');
       setTimeout(() => location.reload(), 2500);
-    } catch (e) { log.textContent = 'Erro: ' + e; sb.disabled = false; sb.textContent = '↻ Atualizar dados'; }
+    } catch (e) { log.textContent = 'Erro: ' + e; sb.disabled = false; lb.textContent = 'Atualizar dados'; }
   };
 })();

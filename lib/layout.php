@@ -1,8 +1,20 @@
 <?php
 require_once __DIR__ . '/core.php';
 
-function page_head(string $title, bool $nav = true): void {
+function icon(string $n): string {
+    $p = [
+        'bell'    => '<path d="M6 8a6 6 0 1 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.9 1.9 0 0 0 3.4 0"/>',
+        'refresh' => '<path d="M21 12a9 9 0 1 1-3-6.7"/><path d="M21 4v5h-5"/>',
+        'install' => '<path d="M12 4v11m0 0-4-4m4 4 4-4"/><path d="M5 20h14"/>',
+    ][$n] ?? '';
+    return '<svg class="ic" viewBox="0 0 24 24" aria-hidden="true">' . $p . '</svg>';
+}
+
+function page_head(string $title, bool $nav = true, bool $bare = false): void {
+    $GLOBALS['bare'] = $bare;
     $u = user();
+    $cur = basename($_SERVER['SCRIPT_NAME']);
+    $on = fn($f) => $cur === $f ? ' class="on"' : '';
     ?><!DOCTYPE html>
 <html lang="pt-BR"><head>
 <meta charset="utf-8">
@@ -19,25 +31,27 @@ function page_head(string $title, bool $nav = true): void {
   <a class="brand" href="/"><img src="/assets/icon.svg" alt="">Radar de Impedimentos</a>
   <?php if ($u): ?>
   <nav>
-    <a href="/">Jogos</a>
-    <?php if ($u['role'] === 'admin'): ?><a href="/usuarios.php">Usuários</a><a href="/settings.php">Config</a><?php endif; ?>
-    <a href="/logout.php">Sair (<?= h($u['username']) ?>)</a>
+    <a href="/"<?= $on('index.php') ?>>Jogos</a>
+    <?php if ($u['role'] === 'admin'): ?><a href="/usuarios.php"<?= $on('usuarios.php') ?>>Usuários</a><a href="/settings.php"<?= $on('settings.php') ?>>Configurações</a><?php endif; ?>
+    <a href="/logout.php">Sair</a>
   </nav>
   <?php endif; ?>
 </div></header>
 <?php endif; ?>
-<main class="wrap">
+<?php if (!$bare): ?><main class="wrap"><?php endif; ?>
 <?php }
 
-function page_foot(): void { ?>
-</main>
+function page_foot(bool $footer = true): void { ?>
+<?php if (empty($GLOBALS['bare'])): ?></main><?php endif; ?>
+<?php if ($footer): ?>
 <footer class="foot"><div class="wrap">
-  <span>© <?= date('Y') ?> <strong>Copque Solutions IA</strong></span>
-  <span><a href="/privacidade.php">Privacidade, Termos e Cookies</a></span>
+  <span>© <?= date('Y') ?> Copque Solutions IA</span>
+  <a href="/privacidade.php">Privacidade, termos e cookies</a>
 </div></footer>
+<?php endif; ?>
 <div id="cookie" class="cookie" hidden>
-  <p>Usamos apenas cookies essenciais (sessão de login) e armazenamento local (preferências e alertas). Veja a <a href="/privacidade.php">política</a>.</p>
-  <button id="cookie-ok" class="btn">Entendi</button>
+  <p>Usamos só cookie de sessão (para manter o login) e armazenamento local (preferências e alertas já exibidos). <a href="/privacidade.php">Saiba mais</a>.</p>
+  <button id="cookie-ok" class="btn sec">Ok</button>
 </div>
 <script src="/assets/app.js"></script>
 </body></html>
